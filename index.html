@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Pirka Finanzas">
 <meta name="theme-color" content="#140b18">
 <title>Pirka Finanzas</title>
+<meta name="claude:search" content="App de finanzas personales para el celular: registra gastos, ingresos y pagos de tarjeta, y muestra un gráfico circular de gastos por categoría. Al tocar el gráfico se abre la lista de categorías con su porcentaje y los registros de cada una. Control de gastos, billetera, presupuesto personal.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -58,6 +59,16 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
 .ring .c small{color:var(--mute);font-size:13px}
 .ring .c b{font:400 clamp(24px,7.5vw,30px)/1.1 "Inter Tight",sans-serif}
+button.ring{display:block;border-radius:50%}
+.ring .c small:last-child{color:var(--rose)}
+.ring:active,#leg .row:active,#catCont .row:active{opacity:.65}
+.catH{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;min-height:44px;margin-bottom:6px}
+.catH h3{margin:0;font:500 18px/1.25 "Inter Tight",-apple-system,sans-serif;text-align:center}
+.catH button{width:44px;height:44px;display:grid;place-items:center;color:var(--mute)}
+.catT{text-align:center;padding:4px 0 12px}
+.catT b{display:block;font:300 38px/1.15 "Inter Tight",-apple-system,sans-serif}
+.catT small{color:var(--mute);font-size:14px}
+#catPn{min-height:55vh}
 .empty{color:var(--mute);text-align:center;padding:16px 10px 20px;font-size:15px}
 .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line);width:100%;text-align:left}
 .row:last-child{border-bottom:0}
@@ -193,7 +204,7 @@ textarea.tx{width:100%;min-height:90px;border-radius:14px;border:1px solid var(-
     </div>
     <h2><span id="tGastos">Gastos del mes</span></h2>
     <div class="glass ringC">
-      <div class="ring"><svg viewBox="0 0 200 200" id="donut"></svg><div class="c"><small>Gastado</small><b class="num" id="dTot"></b><small id="dSub"></small></div></div>
+      <button type="button" class="ring" id="bAnillo" aria-label="Ver gastos por categoría"><svg viewBox="0 0 200 200" id="donut"></svg><span class="c"><small>Gastado</small><b class="num" id="dTot"></b><small id="dSub"></small><small id="dVer">Ver detalle</small></span></button>
       <div id="leg" style="margin-top:14px"></div>
     </div>
     <h2>Tarjeta de crédito</h2>
@@ -230,7 +241,7 @@ textarea.tx{width:100%;min-height:90px;border-radius:14px;border:1px solid var(-
       <div class="add" style="padding-bottom:0"><button class="btn3" id="bCopiar">Copiar datos</button><button class="btn3" id="bPegar">Restaurar…</button></div>
       <div id="restaurar" hidden style="margin-top:10px"><textarea class="tx" id="taImp" placeholder="Pega aquí la copia de seguridad"></textarea><button class="btn3" id="bImp" style="margin-top:8px">Restaurar estos datos</button></div>
     </div>
-    <p class="note" style="text-align:center;margin-top:18px">Pirka Finanzas Personales · versión 1.5</p>
+    <p class="note" style="text-align:center;margin-top:18px">Pirka Finanzas Personales · versión 1.6</p>
   </section>
 </main></div>
 
@@ -241,6 +252,11 @@ textarea.tx{width:100%;min-height:90px;border-radius:14px;border:1px solid var(-
   <button data-tab="ajustes"><svg class="i"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
 </nav>
 
+<div class="sheet" id="catSh" role="dialog" aria-modal="true" aria-labelledby="catTit"><div class="bg" id="catBg"></div><div class="pn" id="catPn">
+  <div class="grabZ"><div class="grab"></div></div>
+  <div class="catH"><button type="button" id="catVolver" aria-label="Volver a categorías"><svg class="i"><path d="M15 6l-6 6 6 6"/></svg></button><h3 id="catTit"></h3><button type="button" id="catX" aria-label="Cerrar"><svg class="i"><use href="#i-xx"/></svg></button></div>
+  <div id="catCont"></div>
+</div></div>
 <div class="sheet" id="sheet"><div class="bg" id="sheetBg"></div><form class="pn" id="form" autocomplete="off">
   <div class="grabZ" id="grabZ"><div class="grab"></div></div>
   <div class="seg" id="tipo"><button type="button" data-t="g">Gasto</button><button type="button" data-t="i">Ingreso</button><button type="button" data-t="p">Pagar TC</button><button type="button" data-t="x">Mover</button></div>
@@ -317,6 +333,10 @@ function tcCiclo(usado){const c=ciclo(),a=ymd(c.ini),b=ymd(c.next);
   const pend=Math.max(usado-cons,0);return{c,pend,act:Math.min(cons,usado)}}
 const delMes=()=>movs.filter(m=>m.fecha&&m.fecha.slice(0,7)===mes);
 
+function porCat(){const por={},n={};let tot=0;const gas=delMes().filter(m=>m.t==='g');
+  gas.forEach(m=>{por[m.cat]=(por[m.cat]||0)+m.monto;n[m.cat]=(n[m.cat]||0)+1;tot+=m.monto});
+  return{gas,tot,n,arr:Object.entries(por).sort((a,b)=>b[1]-a[1])}}
+
 /* ---------- render ---------- */
 const ICON={warn:1,xx:1,comida:1,pasaje:1,univ:1,vivienda:1,servicios:1,celular:1,salud:1,ropa:1,ocio:1,subs:1,otros:1,tc:1,yape:1,efe:1,in:1,out:1,x:1};
 const ACOL={tc:'#ff8fa3',yape:'#b59cff',efe:'#7fd8b4'};
@@ -335,16 +355,14 @@ function render(){
   $('#kIng').textContent=fmt(ti);$('#kGas').textContent=fmt(tg);
   const s=saldos();$('#dispBig').innerHTML=bigMoney((s.yape||0)+(s.efe||0));
   /* anillo */
-  const por={};gas.forEach(m=>por[m.cat]=(por[m.cat]||0)+m.monto);
-  const arr=Object.entries(por).sort((a,b)=>b[1]-a[1]);
+  const pc=porCat(),arr=pc.arr;
   const R=80,SW=16,C=2*Math.PI*R;let off=0,svg=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="${SW}"/>`;
   if(arr.length===1)svg+=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="${esc(cat(arr[0][0]).c)}" stroke-width="${SW}"/>`;
   else arr.forEach(([id,v])=>{const L=v/tg*C,d=Math.max(L-SW-4,0.001);
     svg+=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="${esc(cat(id).c)}" stroke-width="${SW}" stroke-linecap="round" stroke-dasharray="${d} ${C}" stroke-dashoffset="${-(off+SW/2+2)}"/>`;off+=L});
   $('#donut').innerHTML=svg;$('#dTot').textContent=fmt(tg);
-  $('#dSub').textContent=gas.length?gas.length+(gas.length===1?' gasto':' gastos'):'Sin gastos';
-  $('#leg').innerHTML=arr.length?arr.map(([id,v])=>{const c=cat(id),p=v/tg*100;
-    return `<div class="row">${ico(id,c.c)}<div><div class="t">${esc(c.n)}</div><div class="bar"><i style="width:${p.toFixed(1)}%;background:${esc(c.c)}"></i></div></div><div class="r"><div class="num">${fmt(v)}</div><div class="s">${p.toFixed(0)} %</div></div></div>`}).join('')
+  $('#dSub').textContent=gas.length?gas.length+(gas.length===1?' gasto':' gastos'):'Sin gastos';$('#dVer').hidden=!gas.length;$('#bAnillo').disabled=!gas.length;
+  $('#leg').innerHTML=arr.length?arr.map(([id,v])=>filaCat(id,v,tg)).join('')
     :'<p class="empty">Aún no hay gastos este mes.<br>Toca + para registrar el primero.</p>';
   /* tarjeta */
   const usado=Math.max(-(s.tc||0),0),disp=cfg.linea-usado,pu=Math.min(usado/(cfg.linea||1)*100,100),k=tcCiclo(usado),venc=hoy()>ymd(k.c.vLast);
@@ -361,8 +379,22 @@ function render(){
         <div class="r"><div class="num">${fmt(k.act)}</div><span class="tag on">En curso</span></div></div>
     </div>`;
   $('#cuentas').innerHTML=cfg.cuentas.filter(c=>c.id!=='tc').map(c=>`<div class="glass acc">${ico(c.id,ACOL[c.id]||'#a998b4')}<small>${esc(c.n)}</small><b class="num ${(s[c.id]||0)<0?'neg':''}">${fmt(s[c.id]||0)}</b></div>`).join('');
-  renderLista(ms);renderAjustes();
+  renderLista(ms);renderAjustes();if(catOn)renderCat();
 }
+function filaCat(id,v,tot,n){const c=cat(id),p=v/tot*100;
+  return `<button type="button" class="row" data-cat="${esc(id)}">${ico(id,c.c)}<div><div class="t">${esc(c.n)}</div>${n?`<div class="s">${n} ${n===1?'registro':'registros'}</div>`:''}<div class="bar"><i style="width:${p.toFixed(1)}%;background:${esc(c.c)}"></i></div></div><div class="r"><div class="num">${fmt(v)}</div><div class="s">${p.toFixed(1)} %</div></div></button>`}
+/* hoja del gráfico: lista de categorías -> registros de una categoría */
+let catOn=false,catSel=null;
+function renderCat(){const{gas,tot,n,arr}=porCat();
+  if(catSel!==null&&!n[catSel])catSel=null;
+  $('#catVolver').style.visibility=catSel===null?'hidden':'';
+  if(catSel===null){$('#catTit').textContent='Gastos por categoría';
+    $('#catCont').innerHTML=`<div class="catT"><b class="num">${fmt(tot)}</b><small>${mesLabel()}</small></div>`+(arr.length?arr.map(([id,v])=>filaCat(id,v,tot,n[id])).join(''):'<p class="empty">No hay gastos en este mes.</p>');return}
+  const L=gas.filter(m=>String(m.cat)===catSel).sort((a,b)=>(b.fecha+b.ts).localeCompare(a.fecha+a.ts)),c=cat(catSel),v=L.reduce((a,m)=>a+m.monto,0);
+  $('#catTit').textContent=c.n;
+  $('#catCont').innerHTML=`<div class="catT"><b class="num">${fmt(v)}</b><small>${(v/tot*100).toFixed(1)} % de ${mesLabel().toLowerCase()} · ${L.length} ${L.length===1?'registro':'registros'}</small></div>`+
+    L.map(m=>`<button type="button" class="row" data-id="${esc(m.id)}">${ico(catSel,c.c)}<div><div class="t">${esc(m.nota||c.n)}</div><div class="s">${esc(corto(new Date(m.fecha+'T12:00')))} · ${esc(cta(m.acc).n)}</div></div><div class="num">−${fmt(m.monto)}</div></button>`).join('')}
+function abrirCat(id){catOn=true;catSel=id;renderCat();$('#catSh').classList.add('on');$('#catPn').scrollTop=0}
 function renderLista(ms){
   const F=[['todo','Todo'],['g','Gastos'],['i','Ingresos'],['x','Pagos y movimientos']];
   $('#filtro').innerHTML=F.map(([k,n])=>`<button class="ch sin ${filtro===k?'on':''}" data-f="${k}">${n}</button>`).join('');
@@ -421,17 +453,20 @@ function abrir(m){
   else{F={t:F.t,cat:F.cat,acc:F.acc,src:F.src,to:F.to,id:null};$('#fMonto').value='';$('#fFecha').value=hoy();$('#fNota').value='';$('#fDel').hidden=true;$('#fOk').textContent='Guardar'}
   campos();$('#sheet').classList.add('on');if(!m)setTimeout(()=>$('#fMonto').focus(),60);
 }
-function cerrar(){const pn=$('#form');if(document.activeElement)document.activeElement.blur();
-  pn.style.transition='transform .22s ease-in';pn.style.transform='translateY(100%)';$('#sheetBg').style.opacity='0';
-  setTimeout(()=>{$('#sheet').classList.remove('on');pn.style.transition='';pn.style.transform='';$('#sheetBg').style.opacity=''},220)}
-{const pn=$('#form');let y0=null,dy=0,t0=0,drag=false;
+function bajar(sh,pn,bg){if(document.activeElement)document.activeElement.blur();
+  pn.style.transition='transform .22s ease-in';pn.style.transform='translateY(100%)';bg.style.opacity='0';
+  setTimeout(()=>{sh.classList.remove('on');pn.style.transition='';pn.style.transform='';bg.style.opacity=''},220)}
+function cerrar(){bajar($('#sheet'),$('#form'),$('#sheetBg'))}
+function cerrarCat(){catOn=false;bajar($('#catSh'),$('#catPn'),$('#catBg'))}
+function arrastre(pn,bg,cerrar){let y0=null,dy=0,t0=0,drag=false;
   pn.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;y0=e.touches[0].clientY;dy=0;t0=Date.now();drag=false},{passive:true});
   pn.addEventListener('touchmove',e=>{if(y0===null)return;const d=e.touches[0].clientY-y0;
     if(!drag){if(d>6&&pn.scrollTop<=0&&!(e.target.closest&&e.target.closest('input[type=date]')))drag=true;else if(Math.abs(d)>6){y0=null;return}}
-    if(drag){dy=Math.max(d,0);pn.style.transition='none';pn.style.transform='translateY('+dy+'px)';$('#sheetBg').style.opacity=String(Math.max(1-dy/400,.2));e.preventDefault()}},{passive:false});
+    if(drag){dy=Math.max(d,0);pn.style.transition='none';pn.style.transform='translateY('+dy+'px)';bg.style.opacity=String(Math.max(1-dy/400,.2));e.preventDefault()}},{passive:false});
   const fin=()=>{if(y0===null)return;y0=null;if(!drag)return;drag=false;const v=dy/Math.max(Date.now()-t0,1);
-    if(dy>110||v>.6)cerrar();else{pn.style.transition='transform .2s ease-out';pn.style.transform='';$('#sheetBg').style.opacity=''}};
+    if(dy>110||v>.6)cerrar();else{pn.style.transition='transform .2s ease-out';pn.style.transform='';bg.style.opacity=''}};
   pn.addEventListener('touchend',fin);pn.addEventListener('touchcancel',fin);}
+arrastre($('#form'),$('#sheetBg'),cerrar);arrastre($('#catPn'),$('#catBg'),cerrarCat);
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
 
 /* ---------- eventos ---------- */
@@ -439,6 +474,12 @@ $$('.tabs [data-tab]').forEach(b=>b.onclick=()=>{$$('.tabs [data-tab]').forEach(
 $('#fab').onclick=()=>{if(F.t==='p')F.t='g';abrir()};
 $('#tarjeta').addEventListener('click',e=>{if(e.target.closest('#bPagar')){F.t='p';if(F.acc==='tc')F.acc='yape';abrir()}});
 $('#sheetBg').onclick=cerrar;
+$('#bAnillo').onclick=()=>abrirCat(null);
+$('#leg').onclick=e=>{const b=e.target.closest('[data-cat]');if(b)abrirCat(b.dataset.cat)};
+$('#catBg').onclick=$('#catX').onclick=cerrarCat;
+$('#catVolver').onclick=()=>{catSel=null;renderCat();$('#catPn').scrollTop=0};
+$('#catCont').onclick=e=>{const c=e.target.closest('[data-cat]');if(c){catSel=c.dataset.cat;renderCat();$('#catPn').scrollTop=0;return}
+  const b=e.target.closest('[data-id]');if(b){const m=movs.find(x=>x.id===b.dataset.id);if(m)abrir(m)}};
 $$('[data-mes]').forEach(b=>b.onclick=()=>{let[y,m]=mes.split('-').map(Number);m+=+b.dataset.mes;if(m<1){m=12;y--}if(m>12){m=1;y++}mes=y+'-'+String(m).padStart(2,'0');render()});
 $('#tipo').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;F.t=b.dataset.t;
   if(F.t==='p'&&F.acc==='tc')F.acc='yape';
