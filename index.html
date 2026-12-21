@@ -313,7 +313,7 @@ textarea.tx{width:100%;min-height:90px;border-radius:14px;border:1px solid var(-
       <button class="btn2" type="button" id="bCero" style="margin-top:4px">Empezar de cero hoy</button>
       <button class="btn3" type="button" id="bAntes" style="width:100%;margin-top:8px" hidden>Recuperar los datos de antes</button>
     </div>
-    <p class="note" style="text-align:center;margin-top:18px">Pirka Finanzas Personales · versión 2.1</p>
+    <p class="note" style="text-align:center;margin-top:18px">Pirka Finanzas Personales · versión 2.2</p>
   </section>
 </main></div>
 
@@ -629,7 +629,7 @@ function ajClick(e){const t=e.target.closest('button');if(!t)return;
   if(t.id==='bCopiar'){const s=JSON.stringify({cfg,movs});navigator.clipboard.writeText(s).then(()=>toast('Datos copiados'),()=>{$('#restaurar').hidden=false;$('#taImp').value=s;toast('Copia el texto de abajo')})}
   if(t.id==='bPegar'){$('#restaurar').hidden=!$('#restaurar').hidden}
   if(t.id==='bImp'){try{const d=JSON.parse($('#taImp').value);if(!d||!Array.isArray(d.movs))throw 0;restaurarDatos(d);$('#restaurar').hidden=true}catch(err){toast('El texto no es una copia válida')}}}
-function restaurarDatos(d){cfg=merge(d.cfg);cfg.c21=1;cfg.m20=0;const viejos=movs.map(m=>m.id);movs=[];saveCfg();
+function restaurarDatos(d){cfg=merge(d.cfg);cfg.c21=1;cfg.c22=1;cfg.m20=0;const viejos=movs.map(m=>m.id);movs=[];saveCfg();
   viejos.forEach(id=>movCol&&movCol.doc(id).delete().catch(()=>{}));d.movs.forEach(m=>{if(m&&m.id&&m.monto>0)saveMov(m)});render();toast('Datos restaurados')}
 
 /* ---------- importar avisos del banco ---------- */
@@ -805,6 +805,7 @@ function antesCero(){try{return JSON.parse(localStorage.getItem(LS0)||'null')}ca
 function migr21(){if(cfg.c21)return;cfg.c21=1;if(habiaDatos&&hoy()<='2026-12-23'){cero();setTimeout(()=>toast('Empezaste de cero hoy'),400)}else saveCfg()}
 $('#bCero').onclick=()=>{if(confirm('Se borrarán todos tus movimientos y saldos, y empezarás hoy en S/ 0.00. Tu presupuesto se mantiene. ¿Continuar?')){cero();toast('Empezaste de cero hoy')}};
 $('#bAntes').onclick=()=>{const d=antesCero();if(!d||!Array.isArray(d.movs))return;if(confirm('Volverán los '+d.movs.length+' movimientos y saldos que tenías antes de empezar de cero. ¿Continuar?')){restaurarDatos(d);migr20();render();try{localStorage.removeItem(LS0)}catch(e){}}};
+function migr22(){if(cfg.c22)return;cfg.c22=1;if(habiaDatos&&hoy()<='2026-12-23'){cfg.ini=Object.assign({},cfg.ini,{yape:39.6});render()}saveCfg()}
 function migr20(){if(cfg.m20)return;cfg.m20=1;let ch=0;(cfg.cats||[]).forEach(c=>{const i=COL_V.indexOf(String(c.c).toLowerCase());if(i>=0){c.c=COL[i];ch=1}});saveCfg()}
 function migr18(){if(cfg.m18)return;cfg.m18=1;
   if(habiaDatos&&hoy()<='2026-12-23'){cfg.ini=Object.assign({},cfg.ini,{yape:39.6});cfg.iniTs=Object.assign({},cfg.iniTs,{yape:new Date().toISOString()});cfg.iniF=Object.assign({},cfg.iniF,{yape:hoy()});setTimeout(()=>toast('Yape empieza en S/ 39.60'),400)}
@@ -914,7 +915,7 @@ $('#deuCont').onclick=e=>{const b=e.target.closest('button');if(!b)return;
     const id=deuSel;movs.filter(m=>(m.t==='c'||m.t==='d')&&m.deu===id).forEach(m=>delMov(m.id));cfg.deudas=cfg.deudas.filter(z=>z.id!==id);saveCfg();cerrarDeu();render();toast('Deuda eliminada')}};
 
 /* ---------- inicio ---------- */
-loadLocal();migr18();migr20();migr21();aplicarFijos();render();
+loadLocal();migr18();migr20();migr21();migr22();aplicarFijos();render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if(!localStorage.getItem('finanzas-v1'))saveLocal();
