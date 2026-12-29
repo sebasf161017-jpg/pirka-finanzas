@@ -219,6 +219,7 @@ textarea.tx{width:100%;min-height:90px;border-radius:14px;border:1px solid var(-
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></symbol>
 <symbol id="i-yape" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M9.5 8l2.5 3 2.5-3M12 11v5"/></symbol>
 <symbol id="i-efe" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></symbol>
+<symbol id="i-usd" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 8.5c-.6-.9-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.3 0 3.2 6 1.7 6 5 0 1.4-1.3 2.4-3 2.4-1.4 0-2.6-.6-3.2-1.6M12 5v2M12 17v2"/></symbol>
 <symbol id="i-tc" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></symbol>
 <symbol id="i-xx" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
@@ -276,6 +277,9 @@ textarea.tx{width:100%;min-height:90px;border-radius:14px;border:1px solid var(-
     <h2>Saldos actuales</h2>
     <div class="glass set" id="sIni"></div>
     <p class="note">Al corregir un saldo se toma como lo que tienes hoy: los movimientos ya registrados dejan de afectar esa cuenta.</p>
+    <h2>Cuenta en dólares</h2>
+    <div class="glass set" id="sUsd"></div>
+    <p class="note">Para tu cuenta de ahorros en dólares. Su saldo se lleva en US$. Cuando cambias soles a dólares (con un cambista o en la app del banco), registra un movimiento «Mover» de Yape o Efectivo a la cuenta en dólares, con lo que pagaste en soles y lo que recibiste en dólares: así queda tu tipo de cambio.</p>
     <h2>Tarjeta de crédito</h2>
     <div class="glass set"><div class="pair"><span>Línea de crédito</span><input class="tx num" inputmode="decimal" id="sLinea"></div>
       <div class="pair"><span>Día de cierre</span><input class="tx num" inputmode="numeric" id="sCierre"></div>
@@ -310,7 +314,7 @@ textarea.tx{width:100%;min-height:90px;border-radius:14px;border:1px solid var(-
       <button class="btn2" type="button" id="bCero" style="margin-top:4px">Empezar de cero hoy</button>
       <button class="btn3" type="button" id="bAntes" style="width:100%;margin-top:8px" hidden>Recuperar los datos de antes</button>
     </div>
-    <p class="note" style="text-align:center;margin-top:18px">Pirka Finanzas Personales · versión 2.5</p>
+    <p class="note" style="text-align:center;margin-top:18px">Pirka Finanzas Personales · versión 2.6</p>
   </section>
 </main></div>
 
@@ -414,7 +418,7 @@ const fte=id=>cfg.fuentes.find(c=>c.id===id)||{n:'Otro ingreso'};
 /* un movimiento cuenta para una cuenta solo si es posterior a su saldo inicial */
 const cuenta=(m,a)=>!cfg.iniTs[a]||(m.fecha>=(cfg.iniF[a]||'')&&(m.ts||'')>=cfg.iniTs[a]);
 function saldos(){const s={};cfg.cuentas.forEach(c=>s[c.id]=c.id==='tc'?-(+cfg.ini.tc||0):(+cfg.ini[c.id]||0));
-  const add=(a,v,m)=>{if(cuenta(m,a))s[a]=(s[a]||0)+v};
+  const add=(a,v,m)=>{if(cuenta(m,a))s[a]=(s[a]||0)+(a==='usd'?Math.sign(v)*usdDe(m):v)};
   movs.forEach(m=>{if(m.t==='g')add(m.acc,-m.monto,m);else if(m.t==='i')add(m.acc,m.monto,m);else if(m.t==='a')add(m.acc,m.ret?m.monto:-m.monto,m);else if(m.t==='d')add(m.acc,-m.monto,m);else if(m.t==='c')add(m.acc,m.monto,m);else{add(m.acc,-m.monto,m);add(m.to,m.monto,m)}});return s}
 /* ciclo de facturación de la tarjeta */
 const mk=(y,m,d)=>new Date(y,m,Math.min(d,new Date(y,m+1,0).getDate()));
@@ -439,8 +443,12 @@ function porCat(){const por={},n={};let tot=0;const gas=delMes().filter(m=>m.t==
   return{gas,tot,n,arr:Object.entries(por).sort((a,b)=>b[1]-a[1])}}
 
 /* ---------- render ---------- */
-const ICON={warn:1,xx:1,comida:1,pasaje:1,univ:1,vivienda:1,servicios:1,celular:1,salud:1,ropa:1,ocio:1,subs:1,otros:1,tc:1,yape:1,efe:1,in:1,out:1,x:1};
-const ACOL={tc:'#B5D99C',yape:'#E9D8A6',efe:'#86C5B5'};
+const ICON={usd:1,warn:1,xx:1,comida:1,pasaje:1,univ:1,vivienda:1,servicios:1,celular:1,salud:1,ropa:1,ocio:1,subs:1,otros:1,tc:1,yape:1,efe:1,in:1,out:1,x:1};
+const ACOL={tc:'#B5D99C',yape:'#E9D8A6',efe:'#86C5B5',usd:'#7FB2D6'};
+const fmtU=n=>'US$ '+(Number(n)||0).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const usdTc=()=>+cfg.usdTc||3.7;
+const usdDe=m=>m.usd!=null&&m.usd!==''?+m.usd:(+m.monto||0)/usdTc();
+const tocaUsd=m=>m.acc==='usd'||m.to==='usd';
 const svgI=(id,st)=>`<svg class="i"${st?` style="${st}"`:''}><use href="#i-${ICON[id]?id:'otros'}"/></svg>`;
 const ico=(id,c,cls='ico')=>`<span class="${cls}" style="background:${esc(c)}26;color:${esc(c)}">${svgI(id)}</span>`;
 function chips(list,key,sel,isCat){return `<div class="chips">${list.map(x=>{const c=isCat?x.c:(ACOL[x.id]||'#A3AE97');
@@ -480,7 +488,7 @@ function render(){
       <div class="row"><span class="ico" style="background:rgba(233,216,166,.15);color:#E9D8A6">${svgI('tc')}</span><div><div class="t">Pagar hasta el ${corto(k.c.vNext)}</div><div class="s">Ciclo ${corto(k.c.ini)} – ${corto(k.c.next)}</div></div>
         <div class="r"><div class="num">${fmt(k.act)}</div><span class="tag on">En curso</span></div></div>
     </div>`;
-  $('#cuentas').innerHTML=cfg.cuentas.filter(c=>c.id!=='tc').map(c=>`<div class="glass acc">${ico(c.id,ACOL[c.id]||'#A3AE97')}<small>${esc(c.n)}</small><b class="num ${(s[c.id]||0)<0?'neg':''}">${fmt(s[c.id]||0)}</b></div>`).join('');
+  $('#cuentas').innerHTML=cfg.cuentas.filter(c=>c.id!=='tc').map(c=>`<div class="glass acc">${ico(c.id,ACOL[c.id]||'#A3AE97')}<small>${esc(c.n)}</small><b class="num ${(s[c.id]||0)<0?'neg':''}">${c.id==='usd'?fmtU(s.usd||0):fmt(s[c.id]||0)}</b>${c.id==='usd'?`<small class="num">≈ ${fmt((s.usd||0)*usdTc())} a S/ ${usdTc().toFixed(2)}</small>`:''}</div>`).join('');
   $('#tPres').textContent='Presupuesto de '+ml.split(' ')[0].toLowerCase();
   renderAvisos();renderPres();renderComp();renderMetas();renderDeudas();renderFijI();if($('#resSh').classList.contains('on'))renderRes();if($('#deuSh').classList.contains('on'))renderDeu();if($('#subSh').classList.contains('on')&&subVista==='lista')renderSub();renderLista(ms);renderAjustes();if(catOn)renderCat();if($('#metaSh').classList.contains('on'))renderMeta();
 }
@@ -523,12 +531,19 @@ function filaMov(m){let t,sub,ic;
   if(m.nota)sub+=' · '+m.nota;
   if(q.trim().length>=2&&m.fecha.slice(0,7)!==mes)sub=corto(new Date(m.fecha+'T12:00'))+' '+m.fecha.slice(0,4)+' · '+sub;
   const sg=m.t==='g'||m.t==='d'||(m.t==='a'&&!m.ret)?'−':m.t==='i'||m.t==='c'||(m.t==='a'&&m.ret)?'+':'';
-  return `<button class="row" data-id="${esc(m.id)}">${ic}<div><div class="t">${esc(t)}</div><div class="s">${esc(sub)}</div></div><div class="num ${sg==='+'?'pos':''}">${sg}${fmt(m.monto)}</div></button>`}
-function renderAjustes(){
+  const usdTxt=tocaUsd(m)&&m.usd!=null?(m.t==='x'?'<div class="s num">'+fmtU(m.usd)+'</div>':''):'';
+  const main=tocaUsd(m)&&m.usd!=null&&m.t!=='x'?fmtU(m.usd):fmt(m.monto);
+  return `<button class="row" data-id="${esc(m.id)}">${ic}<div><div class="t">${esc(t)}</div><div class="s">${esc(sub)}</div></div><div class="r" style="text-align:right"><div class="num ${sg==='+'?'pos':''}">${sg}${main}</div>${usdTxt}${tocaUsd(m)&&m.usd!=null&&m.t!=='x'?'<div class="s num">≈ '+fmt(m.monto)+'</div>':''}</div></button>`}
+function renderUsd(){const on=cfg.cuentas.some(c=>c.id==='usd'),el=$('#sUsd');if(!el)return;const ae=document.activeElement;if(ae&&ae.matches&&ae.matches('#sUsd input'))return;
+  el.innerHTML=on?`<div class="pair"><span>Tipo de cambio de referencia<br><small style="color:var(--mute);font-size:13px">Se actualiza con cada cambio que registres</small></span><input class="tx num" inputmode="decimal" id="sUsdTc" value="${usdTc().toFixed(3)}"></div>
+    <div class="pair"><span>Nombre</span><input class="tx" id="sUsdN" maxlength="24" value="${esc(cta('usd').n)}" style="text-align:right"></div>
+    <div class="add"><button class="btn3" type="button" id="usdOff" style="width:100%">Quitar la cuenta en dólares</button></div>`
+  :`<div class="add"><button class="btn3" type="button" id="usdOn" style="width:100%">Agregar cuenta de ahorros en dólares</button></div>`}
+function renderAjustes(){renderUsd();
   const ae=document.activeElement,editNum=ae&&ae.matches&&ae.matches('#sIni input,#sLinea,#sCierre,#sPago,#sPres input');
   const sa=saldos();
   if(!editNum){
-  $('#sIni').innerHTML=cfg.cuentas.map(c=>`<div class="pair"><span style="display:flex;gap:12px;align-items:center">${ico(c.id,ACOL[c.id]||'#A3AE97')}<span>${c.id==='tc'?'Deuda tarjeta':esc(c.n)}<br><small style="color:var(--mute);font-size:13px">Ahora ${fmt(c.id==='tc'?Math.max(-(sa.tc||0),0):(sa[c.id]||0))}</small></span></span><input class="tx num" inputmode="decimal" data-ini="${c.id}" value="${+cfg.ini[c.id]||0}"></div>`).join('');
+  $('#sIni').innerHTML=cfg.cuentas.map(c=>`<div class="pair"><span style="display:flex;gap:12px;align-items:center">${ico(c.id,ACOL[c.id]||'#A3AE97')}<span>${c.id==='tc'?'Deuda tarjeta':esc(c.n)+(c.id==='usd'?' (en US$)':'')}<br><small style="color:var(--mute);font-size:13px">Ahora ${c.id==='usd'?fmtU(sa.usd||0):fmt(c.id==='tc'?Math.max(-(sa.tc||0),0):(sa[c.id]||0))}</small></span></span><input class="tx num" inputmode="decimal" data-ini="${c.id}" value="${+cfg.ini[c.id]||0}"></div>`).join('');
   $('#sLinea').value=cfg.linea;$('#sCierre').value=cfg.cierre;$('#sPago').value=cfg.pago;}
   const vF=$('#nF')?$('#nF').value:'',vC=$('#nC')?$('#nC').value:'';
   $('#sFuentes').innerHTML=cfg.fuentes.map(f=>`<div class="it"><span>${ico('in','#86C5B5')}${esc(f.n)}</span><button class="x" data-delf="${esc(f.id)}" aria-label="Quitar">${svgI('xx','width:18px;height:18px')}</button></div>`).join('')+`<div class="add"><input class="tx" id="nF" placeholder="Nueva fuente" maxlength="30" enterkeyhint="done"><button class="btn3" id="aF" type="button">Agregar</button></div>`;
@@ -547,12 +562,20 @@ function campos(){
   if(F.t==='g')h=`<label class="f">Categoría</label>${chips(cfg.cats,'cat',F.cat,1)}<label class="f">Pagado con</label>${chips(cfg.cuentas,'acc',F.acc)}`;
   else if(F.t==='i')h=`<label class="f">De dónde viene</label>${chips(cfg.fuentes.concat([{id:'otro',n:'Otro'}]),'src',F.src)}<label class="f">Entra a</label>${chips(cfg.cuentas,'acc',F.acc)}`;
   else if(F.t==='p'){const u=deudaTC(),k=tcCiclo(u);
-    h=`<label class="f">Pagar desde</label>${chips(cfg.cuentas.filter(c=>c.id!=='tc'),'acc',F.acc)}
+    h=`<label class="f">Pagar desde</label>${chips(cfg.cuentas.filter(c=>c.id!=='tc'&&c.id!=='usd'),'acc',F.acc)}
     <label class="f">Montos rápidos</label><div class="chips">${k.pend>0?`<button type="button" class="ch sin" data-monto="${k.pend.toFixed(2)}">Estado de cuenta ${fmt(k.pend)}</button>`:''}<button type="button" class="ch sin" data-monto="${u.toFixed(2)}">Deuda total ${fmt(u)}</button></div>
     <div class="glass" id="pagoInfo" style="padding:12px 14px;margin-top:14px;font-size:14px"></div>`}
-  else h=`<label class="f">Sale de</label>${chips(cfg.cuentas.filter(c=>c.id!=='tc'),'acc',F.acc)}<label class="f">Va a</label>${chips(cfg.cuentas.filter(c=>c.id!=='tc'),'to',F.to)}<p class="note">Para mover dinero entre Yape y efectivo (por ejemplo, un retiro).</p>`;
+  else{h=`<label class="f">Sale de</label>${chips(cfg.cuentas.filter(c=>c.id!=='tc'),'acc',F.acc)}<label class="f">Va a</label>${chips(cfg.cuentas.filter(c=>c.id!=='tc'),'to',F.to)}`;
+    if(F.acc==='usd'&&F.to==='usd')h+='';
+    else if(F.acc==='usd'||F.to==='usd')h+=`<label class="f" for="fUsd">${F.to==='usd'?'Recibes en dólares':'Sale en dólares'}</label><div class="amt" style="margin:4px 0 0;justify-content:flex-start"><span>US$</span><input id="fUsd" inputmode="decimal" placeholder="0.00" aria-label="Monto en dólares" value="${F.usd!=null?F.usd:''}"></div><p class="note" id="fTc"></p>`;
+    else h+=`<p class="note">Para mover dinero entre Yape y efectivo (por ejemplo, un retiro).</p>`}
   $('#fCampos').innerHTML=h;pagoInfo();
+  const usdMain=(F.t==='g'||F.t==='i')&&F.acc==='usd';$('.amt span').textContent=usdMain?'US$':'S/';
+  if(usdMain&&F.usd!=null&&F.usdSet!==F.id){$('#fMonto').value=F.usd;F.usdSet=F.id}
+  tcInfo();
 }
+function tcInfo(){const el=$('#fTc');if(!el)return;const s=num($('#fMonto').value),u=num($('#fUsd')&&$('#fUsd').value);el.textContent=s>0&&u>0?'Tipo de cambio: S/ '+(s/u).toFixed(3)+' por dólar':'Escribe arriba los soles y aquí los dólares: el tipo de cambio sale solo.'}
+$('#fMonto').addEventListener('input',()=>tcInfo());
 function deudaTC(){return Math.max(-(saldos().tc||0),0)}
 function pagoInfo(){const el=$('#pagoInfo');if(!el)return;const v=num($('#fMonto').value)||0,u=deudaTC(),
   old=F.id?((movs.find(x=>x.id===F.id)||{}).monto||0):0,base=u+old,despues=base-v,dA=cfg.linea-base,dD=cfg.linea-despues;
@@ -561,8 +584,8 @@ function pagoInfo(){const el=$('#pagoInfo');if(!el)return;const v=num($('#fMonto
   ${despues<0?`<div class="note" style="margin:6px 0 0">Pagas ${fmt(-despues)} más de lo que debes: quedará como saldo a favor.</div>`:''}`}
 $('#fMonto').addEventListener('input',pagoInfo);
 function abrir(m){
-  if(m){F={t:m.t==='x'&&m.to==='tc'?'p':m.t,cat:m.cat||'comida',acc:m.acc,src:m.src||'mama',to:m.to||'tc',id:m.id};$('#fMonto').value=m.monto;$('#fFecha').value=m.fecha;$('#fNota').value=m.nota||'';$('#fDel').hidden=false;$('#fDel').textContent='Eliminar movimiento';$('#fOk').textContent='Guardar cambios'}
-  else{F={t:F.t,cat:F.cat,acc:F.acc,src:F.src,to:F.to,id:null};$('#fMonto').value='';$('#fFecha').value=hoy();$('#fNota').value='';$('#fDel').hidden=true;$('#fOk').textContent='Guardar'}
+  if(m){F={t:m.t==='x'&&m.to==='tc'?'p':m.t,cat:m.cat||'comida',acc:m.acc,src:m.src||'mama',to:m.to||'tc',id:m.id,usd:tocaUsd(m)?+usdDe(m).toFixed(2):null};$('#fMonto').value=m.monto;$('#fFecha').value=m.fecha;$('#fNota').value=m.nota||'';$('#fDel').hidden=false;$('#fDel').textContent='Eliminar movimiento';$('#fOk').textContent='Guardar cambios'}
+  else{F={t:F.t,cat:F.cat,acc:F.acc,src:F.src,to:F.to,id:null,usd:null};$('#fMonto').value='';$('#fFecha').value=hoy();$('#fNota').value='';$('#fDel').hidden=true;$('#fOk').textContent='Guardar'}
   campos();$('#sheet').classList.add('on');if(!m)setTimeout(()=>$('#fMonto').focus(),60);
 }
 function bajar(sh,pn,bg){if(document.activeElement)document.activeElement.blur();
@@ -597,6 +620,7 @@ $('#tipo').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;F.t=b.d
   if(F.t==='p'&&F.acc==='tc')F.acc='yape';
   if(F.t==='x'){if(F.acc==='tc')F.acc='yape';if(F.to==='tc'||F.to===F.acc)F.to=F.acc==='yape'?'efe':'yape'}
   campos()};
+$('#fCampos').addEventListener('input',e=>{if(e.target.id==='fUsd'){F.usd=e.target.value;tcInfo()}});
 $('#fCampos').onclick=e=>{const q=e.target.closest('[data-monto]');if(q){$('#fMonto').value=q.dataset.monto;pagoInfo();return}
   const b=e.target.closest('[data-k]');if(b){F[b.dataset.k]=b.dataset.v;campos()}};
 $('#form').onsubmit=e=>{e.preventDefault();const v=num($('#fMonto').value);
@@ -606,6 +630,8 @@ $('#form').onsubmit=e=>{e.preventDefault();const v=num($('#fMonto').value);
   const old=F.id&&movs.find(x=>x.id===F.id);
   const m={id:F.id||uid(),t:esPago?'x':F.t,monto:v,acc:F.acc,fecha:$('#fFecha').value||hoy(),nota:$('#fNota').value.trim().slice(0,80),ts:old?old.ts:new Date().toISOString()};
   if(F.t==='g')m.cat=F.cat;if(F.t==='i')m.src=F.src;if(F.t==='x')m.to=F.to;if(esPago)m.to='tc';
+  if((F.t==='g'||F.t==='i')&&F.acc==='usd'){m.usd=v;m.monto=Math.round(v*usdTc()*100)/100}
+  else if(F.t==='x'&&(F.acc==='usd'||F.to==='usd')&&F.acc!==F.to){const u=num($('#fUsd')&&$('#fUsd').value);if(!(u>0)){toast('Escribe el monto en dólares');return}m.usd=u;cfg.usdTc=Math.round(v/u*1000)/1000;saveCfg()}
   if(draftI!==null){const di=draftI;if(di>=0&&m.t==='g'&&m.nota&&drafts[di].cat!==m.cat)aprender(m.nota,m.cat);Object.assign(m,{inc:true,dup:false,rev:false,apr:false});if(di<0)drafts.unshift(m);else drafts[di]=m;cerrar();renderImp();toast(di<0?'Agregado a la lista':'Cambio guardado en la lista');return}
   if(old&&m.t==='g'&&m.nota&&old.cat!==m.cat&&String(old.id).startsWith('gm'))aprender(m.nota,m.cat);
   mes=m.fecha.slice(0,7);saveMov(m);cerrar();toast(esPago?'Pago registrado · disponible '+fmt(Math.max(cfg.linea-deudaTC(),0)):old?'Cambios guardados':'Movimiento guardado')};
@@ -616,6 +642,8 @@ $('#fDel').onclick=()=>{if(draftI!==null){if(draftI>=0)drafts.splice(draftI,1);c
 $('#lista').onclick=e=>{const b=e.target.closest('[data-id]');if(b){const m=movs.find(x=>x.id===b.dataset.id);if(m){if(m.t==='a')abrirMeta(m.meta);else if(m.t==='d'||m.t==='c')abrirDeu(m.deu);else abrir(m)}}};
 $('#filtro').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filtro=b.dataset.f;renderLista(delMes())}};
 $('#v-ajustes').addEventListener('change',e=>{const t=e.target;
+  if(t.id==='sUsdTc'){const v=num(t.value);if(v>0){cfg.usdTc=v;saveCfg();render();toast('Tipo de cambio actualizado')}return}
+  if(t.id==='sUsdN'){const n=t.value.trim().slice(0,24);if(n){cfg.cuentas=cfg.cuentas.map(c=>c.id==='usd'?Object.assign({},c,{n}):c);saveCfg();render()}return}
   if(t.dataset.ini){const v=num(t.value),a=t.dataset.ini;cfg.ini[a]=isNaN(v)?0:v;cfg.iniTs[a]=new Date().toISOString();cfg.iniF[a]=hoy();if(a==='tc')delete cfg.tcBase;saveCfg();render();toast('Saldo actualizado')}
   if(t.id==='sCierre'||t.id==='sPago'){const v=parseInt(t.value,10);if(v>=1&&v<=31){cfg[t.id==='sCierre'?'cierre':'pago']=v;saveCfg();render();toast('Ciclo actualizado')}}
   if(t.id==='sLinea'){const v=num(t.value);if(v>0){cfg.linea=v;saveCfg();render();toast('Línea actualizada')}}});
@@ -800,7 +828,9 @@ $('#v-ajustes').addEventListener('click',e=>{const t=e.target.closest('button');
   if(t.dataset.fuera){t.blur();const f=new Set(cfg.fuera||[]),id=t.dataset.fuera;f.has(id)?f.delete(id):f.add(id);cfg.fuera=[...f];saveCfg();render();toast(f.has(id)?cat(id).n+' queda fuera del plan':cat(id).n+' vuelve al plan')}
   if(t.id==='planRec'){cfg.pres=planPara(+cfg.ingFijo||1200);if(document.activeElement)document.activeElement.blur();saveCfg();render();toast('Plan recomendado aplicado')}
   if(t.dataset.delr){const R=Object.assign({},cfg.reglas);delete R[t.dataset.delr];cfg.reglas=R;saveCfg();render();toast('Regla olvidada')}
-  if(t.id==='bSub2')abrirSub(null)});
+  if(t.id==='bSub2')abrirSub(null);
+  if(t.id==='usdOn'){if(!cfg.cuentas.some(c=>c.id==='usd'))cfg.cuentas=cfg.cuentas.concat([{id:'usd',n:'Ahorro en dólares'}]);cfg.ini=Object.assign({},cfg.ini,{usd:+cfg.ini.usd||0});cfg.iniTs=Object.assign({},cfg.iniTs,{usd:new Date().toISOString()});cfg.iniF=Object.assign({},cfg.iniF,{usd:hoy()});if(!cfg.usdTc)cfg.usdTc=3.7;saveCfg();render();toast('Cuenta en dólares agregada')}
+  if(t.id==='usdOff'){if(movs.some(tocaUsd)&&!confirm('Tienes movimientos en dólares. La cuenta se oculta, pero los movimientos se quedan. ¿Continuar?'))return;cfg.cuentas=cfg.cuentas.filter(c=>c.id!=='usd');saveCfg();render();toast('Cuenta en dólares quitada')}});
 $('#comp').onclick=e=>{const b=e.target.closest('[data-ym]');if(b){mes=b.dataset.ym;render();$('#scr').scrollTop=0}};
 $('#q').addEventListener('input',e=>{q=e.target.value;renderLista(delMes())});
 const LS0='finanzas-v1-antes-cero';
