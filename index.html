@@ -310,7 +310,7 @@ textarea.tx{width:100%;min-height:90px;border-radius:14px;border:1px solid var(-
       <button class="btn2" type="button" id="bCero" style="margin-top:4px">Empezar de cero hoy</button>
       <button class="btn3" type="button" id="bAntes" style="width:100%;margin-top:8px" hidden>Recuperar los datos de antes</button>
     </div>
-    <p class="note" style="text-align:center;margin-top:18px">Pirka Finanzas Personales · versión 2.4</p>
+    <p class="note" style="text-align:center;margin-top:18px">Pirka Finanzas Personales · versión 2.5</p>
   </section>
 </main></div>
 
@@ -642,7 +642,18 @@ function restaurarDatos(d){cfg=merge(d.cfg);cfg.c21=1;cfg.c22=1;cfg.c23=1;cfg.m2
 let drafts=[],draftI=null,impYa=0,impPaso=1;
 function decodeImp(s){s=String(s||'').trim();const k=s.indexOf('PIRKA:');let j;
   if(k>=0){const b=s.slice(k+6).replace(/[^A-Za-z0-9+/=_-]/g,'').replace(/-/g,'+').replace(/_/g,'/');const bin=atob(b);j=new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))}else j=s;
-  const d=JSON.parse(j),L=Array.isArray(d)?d:d&&d.items;if(!Array.isArray(L))throw new Error('sin lista');return L}
+  const d=JSON.parse(j),L=Array.isArray(d)?d:(d&&d.items)||[];if(!Array.isArray(L))throw new Error('sin lista');impExtra=Array.isArray(d)?{}:{subs:d.subs,venc:d.venc};if(!L.length&&!impExtra.subs&&!impExtra.venc)throw new Error('vacío');return L}
+let impExtra={};
+function agregarSubs(S,V){let ns=0,nv=0;const ya=new Set((cfg.fijos||[]).map(f=>clave(f.n))),yv=new Set((cfg.venc||[]).map(v=>clave(v.n)+v.fecha)),t=hoy();
+  (Array.isArray(S)?S:[]).forEach(x=>{const n=String(x.n||'').trim().slice(0,30),m=num(x.monto),d=parseInt(x.dia,10);if(!n||!(m>0)||!(d>=1&&d<=31)||ya.has(clave(n)))return;ya.add(clave(n));
+    const o={id:uid(),n,monto:m,dia:d,frec:x.frec==='a'?'a':'m',cat:cfg.cats.some(c=>c.id===x.cat)?x.cat:'subs',acc:cfg.cuentas.some(c=>c.id===x.acc)?x.acc:'yape',auto:x.auto!==false,pausa:!!x.pausa};
+    if(o.frec==='a')o.mesA=Math.min(Math.max(parseInt(x.mesA,10)||1,1),12);
+    o.desde=/^\d{4}-\d\d-\d\d$/.test(x.desde||'')?x.desde:(o.frec==='m'&&+t.slice(8)>=d?addMes(t):t.slice(0,8)+'01');
+    cfg.fijosH=cfg.fijosH||{};if(o.frec==='m'&&+t.slice(8)>=d)cfg.fijosH[o.id+'-'+t.slice(0,7)]=1;
+    cfg.fijos=(cfg.fijos||[]).concat([o]);ns++});
+  (Array.isArray(V)?V:[]).forEach(x=>{const n=String(x.n||'').trim().slice(0,40);if(!n||!/^\d{4}-\d\d-\d\d$/.test(x.fecha||'')||yv.has(clave(n)+x.fecha))return;
+    cfg.venc=(cfg.venc||[]).concat([{id:uid(),n,fecha:x.fecha,nota:String(x.nota||'').slice(0,60)}]);nv++});
+  if(ns||nv)saveCfg();return{ns,nv}}
 function normImp(x){if(!x)return null;const t=x.t==='p'?'x':x.t;if(!['g','i','x'].includes(t))return null;
   const v=num(x.monto);if(!(v>0)||!/^\d{4}-\d\d-\d\d$/.test(x.fecha||''))return null;
   let acc=cfg.cuentas.some(c=>c.id===x.acc)?x.acc:'yape';
@@ -655,6 +666,9 @@ function normImp(x){if(!x)return null;const t=x.t==='p'?'x':x.t;if(!['g','i','x'
 const dias=(a,b)=>Math.abs(new Date(a+'T12:00')-new Date(b+'T12:00'))/864e5;
 const esDup=m=>movs.some(x=>!String(x.id).startsWith('gm')&&x.t===m.t&&(x.to||'')===(m.to||'')&&Math.abs(x.monto-m.monto)<.005&&dias(x.fecha,m.fecha)<=(String(x.id).startsWith('fx')?5:1));
 function leerImp(){let L;try{L=decodeImp($('#impTx').value)}catch(e){toast('Ese texto no se puede leer');return}
+  const ag=agregarSubs(impExtra.subs,impExtra.venc),msg=[ag.ns?ag.ns+(ag.ns===1?' suscripción':' suscripciones'):'',ag.nv?ag.nv+(ag.nv===1?' vencimiento':' vencimientos'):''].filter(Boolean).join(' y ');
+  if(impExtra.subs||impExtra.venc){render();toast(msg?'Se agregaron '+msg:'Esas suscripciones ya estaban')}
+  if(!L.length){cerrarImp();if(ag.ns||ag.nv)setTimeout(()=>abrirSub(null),300);return}
   impYa=0;drafts=[];const vistos={};
   L.forEach(x=>{const q=normImp(x);if(!q||vistos[q.m.id])return;vistos[q.m.id]=1;if(movs.some(y=>y.id===q.m.id)){impYa++;return}
     const dup=esDup(q.m);drafts.push(Object.assign(q.m,{inc:!dup,dup,rev:q.rev,apr:q.apr}))});
@@ -814,7 +828,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const diasDesde=f=>Math.floor(dias(f,hoy()));
 
 /* ---------- v2.4: suscripciones y vencimientos ---------- */
-const subMesDe=f=>f.pausa?0:(f.frec==='a'?(+f.monto||0)/12:(+f.monto||0));
+const subMesDe=f=>f.pausa||(f.desde&&f.desde>addMes(hoy()))?0:(f.frec==='a'?(+f.monto||0)/12:(+f.monto||0));
 const subMes=()=>(cfg.fijos||[]).reduce((a,f)=>a+subMesDe(f),0);
 function proxCobro(f){const t=hoy(),[y,m]=t.split('-').map(Number);
   for(let k=0;k<26;k++){const yy=y+Math.floor((m-1+k)/12),mm=(m-1+k)%12+1;if(f.frec==='a'&&+f.mesA!==mm)continue;
